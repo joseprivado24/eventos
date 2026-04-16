@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Real Guadalhorce Club de Golf — Gestión 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+
+<div id="app-loading" class="loading-screen">
+  <div class="loading-inner">
+    <div class="loading-logo">RG</div>
+    <div class="loading-name">Real Guadalhorce</div>
+    <div class="loading-sub">Club de Golf · Temporada 2026</div>
+    <div class="loading-spinner"></div>
+    <div class="loading-msg" id="loading-msg">Conectando con la base de datos…</div>
+  </div>
+</div>
+
+<div id="app" style="display:none;">
+
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-badge">RG</div>
+      <div>
+        <div class="brand-name">Real Guadalhorce</div>
+        <div class="brand-sub">Club de Golf · 2026</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <a class="nav-link active" onclick="showView('dashboard')">
+        <span class="nav-icon">◈</span> Dashboard
+      </a>
+      <a class="nav-link" onclick="showView('eventos')">
+        <span class="nav-icon">◷</span> Eventos
+      </a>
+      <a class="nav-link" onclick="showView('tareas')">
+        <span class="nav-icon">◻</span> Tareas
+      </a>
+      <a class="nav-link" onclick="showView('equipo')">
+        <span class="nav-icon">◎</span> Equipo
+      </a>
+      <a class="nav-link" onclick="showView('calendario')">
+        <span class="nav-icon">▦</span> Calendario
+      </a>
+      <a class="nav-link" onclick="showView('asistente')">
+        <span class="nav-icon">✦</span> Asistente IA
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sync-status" id="sync-status">
+        <span class="sync-dot"></span>
+        <span id="sync-label">Conectado</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <h1 id="view-title" class="topbar-title">Dashboard</h1>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost btn-export" id="btn-export" onclick="exportData()" style="display:none;">
+          ↓ Exportar CSV
+        </button>
+        <button class="btn btn-primary" id="main-action-btn" onclick="openEventoModal()">
+          + Nuevo evento
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- DASHBOARD -->
+      <div class="view active" id="view-dashboard">
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-label">Eventos próximos</div>
+            <div class="metric-value" id="m-eventos">—</div>
+            <div class="metric-sub">próximas 4 semanas</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Tareas pendientes</div>
+            <div class="metric-value" id="m-tareas">—</div>
+            <div class="metric-sub">sin completar</div>
+          </div>
+          <div class="metric-card metric-alert">
+            <div class="metric-label">Urgentes</div>
+            <div class="metric-value" id="m-urgentes">—</div>
+            <div class="metric-sub">prioridad alta</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Equipo</div>
+            <div class="metric-value" id="m-equipo">—</div>
+            <div class="metric-sub">miembros activos</div>
+          </div>
+        </div>
+        <div class="dash-grid">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Próximos eventos</span>
+              <button class="btn btn-ghost btn-sm" onclick="showView('eventos')">Ver todos →</button>
+            </div>
+            <div id="dash-events"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Tareas urgentes</span>
+              <button class="btn btn-ghost btn-sm" onclick="showView('tareas')">Ver todas →</button>
+            </div>
+            <div id="dash-tasks"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Progreso por evento</span></div>
+          <div id="dash-progress"></div>
+        </div>
+      </div>
+
+      <!-- EVENTOS -->
+      <div class="view" id="view-eventos">
+        <div class="filter-row">
+          <select class="filter-select" id="filter-tipo" onchange="renderEventos()">
+            <option value="">Todos los tipos</option>
+            <option>Torneo</option><option>Comunión</option>
+            <option>Boda</option><option>Empresa</option><option>Otro</option>
+          </select>
+          <select class="filter-select" id="filter-estado" onchange="renderEventos()">
+            <option value="">Todos los estados</option>
+            <option>Planificación</option><option>Confirmado</option>
+            <option>En curso</option><option>Completado</option>
+          </select>
+        </div>
+        <div id="eventos-list"></div>
+      </div>
+
+      <!-- TAREAS -->
+      <div class="view" id="view-tareas">
+        <div class="filter-row">
+          <select class="filter-select" id="filter-prio" onchange="renderTareas()">
+            <option value="">Todas las prioridades</option>
+            <option>Alta</option><option>Media</option><option>Baja</option>
+          </select>
+          <select class="filter-select" id="filter-asignado" onchange="renderTareas()">
+            <option value="">Todos</option>
+          </select>
+          <select class="filter-select" id="filter-comp" onchange="renderTareas()">
+            <option value="pendiente">Solo pendientes</option>
+            <option value="">Todas</option>
+            <option value="completada">Completadas</option>
+          </select>
+        </div>
+        <div class="card"><div id="tareas-list"></div></div>
+      </div>
+
+      <!-- EQUIPO -->
+      <div class="view" id="view-equipo">
+        <div id="equipo-grid"></div>
+        <div class="card" style="margin-top:1.5rem;">
+          <div class="card-header"><span class="card-title">Carga de trabajo</span></div>
+          <div id="carga-list"></div>
+        </div>
+      </div>
+
+      <!-- CALENDARIO -->
+      <div class="view" id="view-calendario">
+        <div class="card">
+          <div class="cal-nav">
+            <button class="btn btn-ghost" onclick="changeMonth(-1)">← Anterior</button>
+            <span id="cal-month-label" class="cal-title"></span>
+            <button class="btn btn-ghost" onclick="changeMonth(1)">Siguiente →</button>
+          </div>
+          <div class="cal-days-header" id="cal-header"></div>
+          <div class="cal-grid" id="cal-grid"></div>
+          <div id="cal-legend" class="cal-legend"></div>
+        </div>
+      </div>
+
+      <!-- ASISTENTE IA -->
+      <div class="view" id="view-asistente">
+        <div class="card ai-card">
+          <div class="card-header"><span class="card-title">Asistente de operaciones IA</span></div>
+          <p class="ai-intro">Pregúntame sobre organización de eventos, checklists, gestión del equipo o cualquier duda operativa del club.</p>
+          <div class="ai-suggestions">
+            <button class="suggestion-btn" onclick="askAI('¿Qué checklist completo necesito para organizar un torneo de golf?')">Checklist torneo</button>
+            <button class="suggestion-btn" onclick="askAI('¿Qué tareas son esenciales para una comunión en un club de golf?')">Checklist comunión</button>
+            <button class="suggestion-btn" onclick="askAI('Dame consejos para gestionar una temporada alta de eventos en un club de golf')">Consejos temporada</button>
+            <button class="suggestion-btn" onclick="askAI('¿Qué necesito preparar para una boda en el club? Dame una lista detallada')">Checklist boda</button>
+            <button class="suggestion-btn" onclick="askAI('¿Cómo puedo distribuir mejor las tareas entre mi equipo para que no se solapeen responsabilidades?')">Organizar equipo</button>
+            <button class="suggestion-btn" onclick="askAI('¿Cuáles son los proveedores y servicios habituales para eventos en un club de golf?')">Proveedores</button>
+          </div>
+          <div class="ai-input-row">
+            <input class="ai-input" id="ai-input" placeholder="Escribe tu pregunta…" onkeydown="if(event.key==='Enter') sendAI()"/>
+            <button class="btn btn-primary" onclick="sendAI()">Enviar</button>
+          </div>
+          <div id="ai-response-area"></div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+</div>
+
+<!-- MODAL EVENTO -->
+<div class="modal-overlay" id="modal-evento">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modal-evento-title">Nuevo evento</h2>
+      <button class="modal-close" onclick="closeModal('modal-evento')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="evento-edit-id"/>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nombre del evento</label>
+          <input id="ev-nombre" placeholder="Ej: Torneo Primavera 2026"/>
+        </div>
+        <div class="form-group">
+          <label>Tipo</label>
+          <select id="ev-tipo">
+            <option>Torneo</option><option>Comunión</option>
+            <option>Boda</option><option>Empresa</option><option>Otro</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Fecha</label>
+          <input type="date" id="ev-fecha"/>
+        </div>
+        <div class="form-group">
+          <label>Estado</label>
+          <select id="ev-estado">
+            <option>Planificación</option><option>Confirmado</option>
+            <option>En curso</option><option>Completado</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nº de invitados</label>
+          <input type="number" id="ev-invitados" placeholder="0"/>
+        </div>
+        <div class="form-group">
+          <label>Responsable</label>
+          <input id="ev-responsable" placeholder="Nombre del responsable"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Notas</label>
+        <textarea id="ev-notas" rows="3" placeholder="Requisitos especiales, detalles importantes…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-evento')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveEvento()">Guardar evento</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL TAREA -->
+<div class="modal-overlay" id="modal-tarea">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title">Nueva tarea</h2>
+      <button class="modal-close" onclick="closeModal('modal-tarea')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Descripción de la tarea</label>
+        <input id="t-nombre" placeholder="¿Qué hay que hacer?"/>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Evento</label>
+          <select id="t-evento"></select>
+        </div>
+        <div class="form-group">
+          <label>Asignado a</label>
+          <select id="t-asignado"><option value="">Sin asignar</option></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Prioridad</label>
+          <select id="t-prio"><option>Alta</option><option selected>Media</option><option>Baja</option></select>
+        </div>
+        <div class="form-group">
+          <label>Fecha límite</label>
+          <input type="date" id="t-fecha"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Notas adicionales</label>
+        <textarea id="t-notas" rows="2" placeholder="Detalles, instrucciones…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-tarea')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveTarea()">Guardar tarea</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PERSONA -->
+<div class="modal-overlay" id="modal-persona">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title">Añadir miembro del equipo</h2>
+      <button class="modal-close" onclick="closeModal('modal-persona')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nombre completo</label>
+          <input id="p-nombre" placeholder="Nombre completo"/>
+        </div>
+        <div class="form-group">
+          <label>Rol / Departamento</label>
+          <input id="p-rol" placeholder="Ej: Eventos, Cocina, Caddie…"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Email / Teléfono</label>
+        <input id="p-email" placeholder="contacto@guadalhorce.es o 6XX XXX XXX"/>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-persona')">Cancelar</button>
+      <button class="btn btn-primary" onclick="savePersona()">Añadir persona</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
